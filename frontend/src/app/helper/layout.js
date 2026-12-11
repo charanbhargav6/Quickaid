@@ -12,7 +12,10 @@ export default async function HelperLayout({ children }) {
   }
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
-  if (!profile || (profile.role !== 'helper' && profile.role !== 'both' && profile.role !== 'admin')) {
+  if (profile?.role === 'admin') {
+    redirect('/admin/dashboard');
+  }
+  if (!profile || (profile.role !== 'helper' && profile.role !== 'both')) {
     redirect('/login');
   }
 

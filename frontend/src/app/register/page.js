@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
+import { getDashboardPathForUser } from '@/lib/authRedirect';
 import styles from '../login/Login.module.css';
 import Link from 'next/link';
 import AlertModal from '@/components/AlertModal';
@@ -43,22 +44,35 @@ export default function Register() {
 
   // Redirect if already logged in (e.g., after Google OAuth callback)
   useEffect(() => {
+    let active = true;
     const supabase = createClient();
+
+    const redirectIfAuthenticated = async (session) => {
+      if (!session?.user) return;
+      const targetPath = await getDashboardPathForUser(supabase, session.user.id);
+      if (active) {
+        router.push(targetPath);
+      }
+    };
+
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        router.push('/seeker');
+        await redirectIfAuthenticated(session);
       }
     };
     checkSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
-        router.push('/seeker');
+        redirectIfAuthenticated(session);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, [router]);
 
   const handleRegister = async (e) => {

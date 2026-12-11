@@ -243,8 +243,11 @@ export async function submitOffer(rawInput) {
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) return { success: false, error: 'Unauthorized' }
 
-  // Check trust score
-  const { data: profile } = await supabase.from('profiles').select('trust_score').eq('id', user.id).single();
+  // Block admins and check trust score
+  const { data: profile } = await supabase.from('profiles').select('role, trust_score').eq('id', user.id).single();
+  if (profile?.role === 'admin') {
+    return { success: false, error: 'Admins are not allowed to bid on tasks.' };
+  }
   if (profile?.trust_score < 35) {
     return { success: false, error: 'Your trust score is too low to bid on tasks.' };
   }

@@ -47,11 +47,11 @@ export default async function ProfilePage({ params }) {
   return (
     <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto', fontFamily: 'inherit' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <Link href={isOwner ? (profile.role === 'seeker' ? "/seeker" : "/helper") : "javascript:history.back()"} style={{ color: 'var(--primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 600, padding: '8px 16px', background: 'var(--primary-light)', borderRadius: '20px' }}>
+        <Link href={isOwner ? (profile.role === 'admin' ? "/admin/dashboard" : profile.role === 'helper' ? "/helper" : "/seeker") : "javascript:history.back()"} style={{ color: 'var(--primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 600, padding: '8px 16px', background: 'var(--primary-light)', borderRadius: '20px' }}>
           ← Back
         </Link>
         {isOwner && (
-          <Link href={profile.role === 'seeker' ? "/seeker/settings" : "/helper/settings"} className="btn btn-outline" style={{ fontSize: '14px', padding: '8px 16px', borderRadius: '20px' }}>
+          <Link href={profile.role === 'admin' ? "/admin/settings" : profile.role === 'helper' ? "/helper/settings" : "/seeker/settings"} className="btn btn-outline" style={{ fontSize: '14px', padding: '8px 16px', borderRadius: '20px' }}>
             Edit Profile
           </Link>
         )}

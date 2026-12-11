@@ -1,7 +1,8 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
+import { getDashboardPathForRole, getDashboardPathForUser } from '@/lib/authRedirect';
 import styles from './Login.module.css';
 import Link from 'next/link';
 import AlertModal from '@/components/AlertModal';
@@ -12,26 +13,40 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [alertModal, setAlertModal] = useState({ isOpen: false });
   const [loading, setLoading] = useState(false);
+  const isLoggingInRef = useRef(false);
   const router = useRouter();
 
   // Redirect if already logged in (e.g., after Google OAuth callback)
   useEffect(() => {
+    let active = true;
     const supabase = createClient();
+
+    const redirectIfAuthenticated = async (session) => {
+      if (!session?.user) return;
+      const targetPath = await getDashboardPathForUser(supabase, session.user.id);
+      if (active) {
+        router.push(targetPath);
+      }
+    };
+
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        router.push('/seeker');
+        await redirectIfAuthenticated(session);
       }
     };
     checkSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        router.push('/seeker');
+      if (session && !isLoggingInRef.current) {
+        redirectIfAuthenticated(session);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, [router]);
 
   const handleLogin = async (e) => {
@@ -49,6 +64,7 @@ export default function Login() {
 
     setLoading(true);
     setAlertModal({ isOpen: false });
+    isLoggingInRef.current = true;
     
     const supabase = createClient();
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -57,6 +73,7 @@ export default function Login() {
     });
     
     if (error) {
+      isLoggingInRef.current = false;
       setAlertModal({
         isOpen: true,
         title: 'Login Failed',
@@ -92,6 +109,7 @@ export default function Login() {
       }
 
       if (profileError) {
+        isLoggingInRef.current = false;
         setAlertModal({
           isOpen: true,
           title: 'Profile Error',
@@ -102,14 +120,7 @@ export default function Login() {
         });
         setLoading(false);
       } else {
-        const role = profileData?.role;
-        if (role === 'admin') {
-          router.push('/admin/dashboard');
-        } else {
-          // Both seeker, helper, and both roles default to the seeker dashboard
-          // where they can use the Sidebar toggle to switch to helper mode.
-          router.push('/seeker');
-        }
+        router.push(getDashboardPathForRole(profileData?.role));
       }
     }
   };

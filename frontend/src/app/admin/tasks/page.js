@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase';
-import PostTaskModal from '@/components/PostTaskModal';
 
 const supabase = createClient();
 
@@ -44,18 +43,6 @@ export default function TasksPage() {
     }
   }
 
-  async function handleAccept(taskId) {
-    if (!confirm('Are you sure you want to accept this task as an Admin?')) return;
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { error } = await supabase.from('tasks').update({ status: 'accepted', helper_id: user.id }).eq('id', taskId);
-      if (error) throw error;
-      setTasks(tasks.map(t => t.id === taskId ? { ...t, status: 'accepted', helper_id: user.id, helper: { full_name: 'Admin' } } : t));
-    } catch (err) {
-      alert('Failed to accept task: ' + err.message);
-    }
-  }
-
   const getStatusBadge = (status) => {
     switch(status) {
       case 'completed': return <span className="badge badge-green">Completed</span>;
@@ -73,7 +60,6 @@ export default function TasksPage() {
           <p style={{ color: 'var(--text-secondary)' }}>View and monitor all tasks across the platform</p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <PostTaskModal />
           <select className="input" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
             <option value="all">All Status</option>
             <option value="open">Open</option>
@@ -131,23 +117,6 @@ export default function TasksPage() {
               </div>
               
               <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                {task.status === 'open' && (
-                  <button 
-                    onClick={() => handleAccept(task.id)}
-                    style={{
-                      background: 'none',
-                      border: '1px solid var(--green-500)',
-                      color: 'var(--green-600)',
-                      padding: '6px 12px',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Accept Task
-                  </button>
-                )}
                 {task.status === 'accepted' && (
                   <>
                     <button 
