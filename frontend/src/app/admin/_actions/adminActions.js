@@ -21,9 +21,12 @@ export async function changeUserRole(targetUserId, newRole) {
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
     if (profile?.role !== 'admin') return { success: false, error: 'Unauthorized: Only admins can change roles.' };
 
-    // 3. Verify valid role
+    // 3. Verify valid role and prevent self-demotion
     const validRoles = ['seeker', 'helper', 'both', 'admin'];
     if (!validRoles.includes(newRole)) return { success: false, error: 'Invalid role.' };
+    if (targetUserId === user.id && newRole !== 'admin') {
+      return { success: false, error: 'You cannot remove your own admin role.' };
+    }
 
     // 4. Update the user's role using service key
     const { error } = await supabaseAdmin.from('profiles').update({ role: newRole }).eq('id', targetUserId);

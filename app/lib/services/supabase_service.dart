@@ -85,12 +85,11 @@ class SupabaseService {
         await NotificationService.syncTokenToSupabase();
         await client.rpc('log_device_login', params: {'p_device_id': deviceId});
         
-        // Fetch current profile to prevent overwriting admins
+        // Fetch current profile to prevent overwriting admins or database roles
         final profile = await getProfile(res.user!.id);
         if (profile != null && profile['role'] != 'admin' && res.user!.userMetadata != null) {
           final meta = res.user!.userMetadata!;
           final needsSync = 
-            (meta['role'] != null && meta['role'] != profile['role']) ||
             (meta['full_name'] != null && meta['full_name'] != profile['full_name']) ||
             (meta['phone'] != null && meta['phone'] != profile['phone']);
             
@@ -98,7 +97,6 @@ class SupabaseService {
             await client.from('profiles').update({
               'full_name': meta['full_name'] ?? profile['full_name'],
               'phone': meta['phone'] ?? profile['phone'],
-              'role': meta['role'] ?? profile['role'],
             }).eq('id', res.user!.id);
           }
         }
